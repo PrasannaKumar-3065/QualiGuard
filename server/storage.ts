@@ -1,8 +1,8 @@
 import { db } from "./db";
 import {
-  users, documents, auditLogs, notifications, chatMessages,
-  type User, type Document, type AuditLog, type Notification, type ChatMessage,
-  type InsertUser, type InsertDocument, type InsertAuditLog, type InsertNotification, type InsertChatMessage
+  users, documents, auditLogs,
+  type User, type Document, type AuditLog,
+  type InsertUser, type InsertDocument, type InsertAuditLog
 } from "@shared/schema";
 import { eq, like, and, desc, sql } from "drizzle-orm";
 
@@ -21,15 +21,6 @@ export interface IStorage {
   // Audit
   getAuditLogs(documentId: number): Promise<AuditLog[]>;
   createAuditLog(log: InsertAuditLog): Promise<AuditLog>;
-
-  // Notifications
-  getNotifications(userId: number): Promise<Notification[]>;
-  createNotification(notif: InsertNotification): Promise<Notification>;
-  markNotificationRead(id: number): Promise<void>;
-
-  // Chat
-  getChatHistory(userId: number): Promise<ChatMessage[]>;
-  createChatMessage(msg: InsertChatMessage): Promise<ChatMessage>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -101,30 +92,6 @@ export class DatabaseStorage implements IStorage {
   async createAuditLog(log: InsertAuditLog): Promise<AuditLog> {
     const [newLog] = await db.insert(auditLogs).values(log).returning();
     return newLog;
-  }
-
-  // Notifications
-  async getNotifications(userId: number): Promise<Notification[]> {
-    return await db.select().from(notifications).where(eq(notifications.userId, userId)).orderBy(desc(notifications.createdAt));
-  }
-
-  async createNotification(notif: InsertNotification): Promise<Notification> {
-    const [newNotif] = await db.insert(notifications).values(notif).returning();
-    return newNotif;
-  }
-
-  async markNotificationRead(id: number): Promise<void> {
-    await db.update(notifications).set({ isRead: true }).where(eq(notifications.id, id));
-  }
-
-  // Chat
-  async getChatHistory(userId: number): Promise<ChatMessage[]> {
-    return await db.select().from(chatMessages).where(eq(chatMessages.userId, userId)).orderBy(desc(chatMessages.timestamp));
-  }
-
-  async createChatMessage(msg: InsertChatMessage): Promise<ChatMessage> {
-    const [newMsg] = await db.insert(chatMessages).values(msg).returning();
-    return newMsg;
   }
 }
 

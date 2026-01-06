@@ -1,4 +1,4 @@
-import { pgTable, text, serial, integer, boolean, timestamp } from "drizzle-orm/pg-core";
+import { pgTable, text, serial, integer, boolean, timestamp, jsonb } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
 
@@ -19,10 +19,10 @@ export const documents = pgTable("documents", {
   status: text("status", { enum: ["draft", "review", "approved", "obsolete"] }).notNull().default("draft"),
   version: text("version").notNull().default("1.0"),
   ownerId: integer("owner_id").notNull(),
-  ownerName: text("owner_name").notNull(),
+  ownerName: text("owner_name").notNull(), // Denormalized for simpler frontend
   changeReason: text("change_reason"),
   keywords: text("keywords").array(),
-  fileUrl: text("file_url").notNull(),
+  fileUrl: text("file_url").notNull(), // Mocked URL
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
 });
@@ -32,26 +32,8 @@ export const auditLogs = pgTable("audit_logs", {
   documentId: integer("document_id").notNull(),
   userId: integer("user_id").notNull(),
   userName: text("user_name").notNull(),
-  action: text("action").notNull(),
+  action: text("action").notNull(), // create, update, approve, reject, obsolete
   details: text("details"),
-  timestamp: timestamp("timestamp").defaultNow(),
-});
-
-export const notifications = pgTable("notifications", {
-  id: serial("id").primaryKey(),
-  userId: integer("user_id").notNull(),
-  title: text("title").notNull(),
-  message: text("message").notNull(),
-  isRead: boolean("is_read").default(false).notNull(),
-  type: text("type").notNull(), // info, success, warning, error
-  createdAt: timestamp("created_at").defaultNow(),
-});
-
-export const chatMessages = pgTable("chat_messages", {
-  id: serial("id").primaryKey(),
-  userId: integer("user_id").notNull(),
-  sender: text("sender", { enum: ["user", "ai"] }).notNull(),
-  message: text("message").notNull(),
   timestamp: timestamp("timestamp").defaultNow(),
 });
 
@@ -60,8 +42,6 @@ export const chatMessages = pgTable("chat_messages", {
 export const insertUserSchema = createInsertSchema(users).omit({ id: true });
 export const insertDocumentSchema = createInsertSchema(documents).omit({ id: true, createdAt: true, updatedAt: true });
 export const insertAuditLogSchema = createInsertSchema(auditLogs).omit({ id: true, timestamp: true });
-export const insertNotificationSchema = createInsertSchema(notifications).omit({ id: true, createdAt: true });
-export const insertChatMessageSchema = createInsertSchema(chatMessages).omit({ id: true, timestamp: true });
 
 // === TYPES ===
 
@@ -73,12 +53,6 @@ export type InsertDocument = z.infer<typeof insertDocumentSchema>;
 
 export type AuditLog = typeof auditLogs.$inferSelect;
 export type InsertAuditLog = z.infer<typeof insertAuditLogSchema>;
-
-export type Notification = typeof notifications.$inferSelect;
-export type InsertNotification = z.infer<typeof insertNotificationSchema>;
-
-export type ChatMessage = typeof chatMessages.$inferSelect;
-export type InsertChatMessage = z.infer<typeof insertChatMessageSchema>;
 
 // Request types
 export type CreateDocumentRequest = InsertDocument;
