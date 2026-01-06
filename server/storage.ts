@@ -1,38 +1,98 @@
-import { type User, type InsertUser } from "@shared/schema";
-import { randomUUID } from "crypto";
-
-// modify the interface with any CRUD methods
-// you might need
+import { db } from "./db";
+import {
+  users, documents, auditLogs,
+  type User, type Document, type AuditLog,
+  type InsertUser, type InsertDocument, type InsertAuditLog
+} from "@shared/schema";
+import { eq, like, and, desc, sql } from "drizzle-orm";
 
 export interface IStorage {
-  getUser(id: string): Promise<User | undefined>;
+  // Users
+  getUser(id: number): Promise<User | undefined>;
   getUserByUsername(username: string): Promise<User | undefined>;
   createUser(user: InsertUser): Promise<User>;
+
+  // Documents
+  getDocuments(params: { search?: string, status?: string, type?: string, owner?: string, page?: number, limit?: number }): Promise<{ items: Document[], total: number }>;
+  getDocument(id: number): Promise<Document | undefined>;
+  createDocument(doc: InsertDocument): Promise<Document>;
+  updateDocument(id: number, updates: Partial<InsertDocument>): Promise<Document>;
+
+  // Audit
+  getAuditLogs(documentId: number): Promise<AuditLog[]>;
+  createAuditLog(log: InsertAuditLog): Promise<AuditLog>;
 }
 
-export class MemStorage implements IStorage {
-  private users: Map<string, User>;
-
-  constructor() {
-    this.users = new Map();
-  }
-
-  async getUser(id: string): Promise<User | undefined> {
-    return this.users.get(id);
+export class DatabaseStorage implements IStorage {
+  // Users
+  async getUser(id: number): Promise<User | undefined> {
+    const [user] = await db.select().from(users).where(eq(users.id, id));
+    return user;
   }
 
   async getUserByUsername(username: string): Promise<User | undefined> {
-    return Array.from(this.users.values()).find(
-      (user) => user.username === username,
-    );
+    const [user] = await db.select().from(users).where(eq(users.username, username));
+    return user;
   }
 
-  async createUser(insertUser: InsertUser): Promise<User> {
-    const id = randomUUID();
-    const user: User = { ...insertUser, id };
-    this.users.set(id, user);
-    return user;
+  async createUser(user: InsertUser): Promise<User> {
+    const [newUser] = await db.insert(users).values(user).returning();
+    return newUser;
+  }
+
+  // Documents
+  async getDocuments(params: { search?: string, status?: string, type?: string, owner?: string, page?: number, limit?: number }): Promise<{ items: Document[], total: number }> {
+    const conditions = [];
+    if (params.search) conditions.push(like(documents.title, `%${params.search}%`));
+    if (params.status) conditions.push(eq(documents.status, params.status));
+    if (params.type) conditions.push(eq(documents.type, params.type));
+
+    const page = params.page || 1;
+    const limit = params.limit || 20;
+    const offset = (page - 1) * limit;
+
+    const baseQuery = db.select().from(documents);
+    if (conditions.length > 0) {
+      // @ts-ignore
+      baseQuery.where(and(...conditions));
+    }
+
+    const items = await baseQuery
+      .limit(limit)
+      .offset(offset)
+      .orderBy(desc(documents.updatedAt));
+
+    // Simple total count for now
+    const [countResult] = await db.select({ count: sql`count(*)` }).from(documents);
+    const total = Number(countResult.count);
+
+    return { items, total };
+  }
+
+  async getDocument(id: number): Promise<Document | undefined> {
+    const [doc] = await db.select().from(documents).where(eq(documents.id, id));
+    return doc;
+  }
+
+  async createDocument(doc: InsertDocument): Promise<Document> {
+    const [newDoc] = await db.insert(documents).values(doc).returning();
+    return newDoc;
+  }
+
+  async updateDocument(id: number, updates: Partial<InsertDocument>): Promise<Document> {
+    const [updatedDoc] = await db.update(documents).set(updates).where(eq(documents.id, id)).returning();
+    return updatedDoc;
+  }
+
+  // Audit
+  async getAuditLogs(documentId: number): Promise<AuditLog[]> {
+    return await db.select().from(auditLogs).where(eq(auditLogs.documentId, documentId)).orderBy(desc(auditLogs.timestamp));
+  }
+
+  async createAuditLog(log: InsertAuditLog): Promise<AuditLog> {
+    const [newLog] = await db.insert(auditLogs).values(log).returning();
+    return newLog;
   }
 }
 
-export const storage = new MemStorage();
+export const storage = new DatabaseStorage();
