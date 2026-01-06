@@ -58,6 +58,62 @@ export async function registerRoutes(
 
   seed();
 
+  // Notifications
+  app.get(api.notifications.list.path, async (req, res) => {
+    const user = await storage.getUserByUsername("admin");
+    if (!user) return res.json([]);
+    const notifs = await storage.getNotifications(user.id);
+    res.json(notifs);
+  });
+
+  app.post(api.notifications.markRead.path, async (req, res) => {
+    await storage.markNotificationRead(Number(req.params.id));
+    res.json({ success: true });
+  });
+
+  // Chat
+  app.get(api.chat.messages.path, async (req, res) => {
+    const user = await storage.getUserByUsername("admin");
+    if (!user) return res.json([]);
+    const messages = await storage.getChatMessages(user.id);
+    res.json(messages);
+  });
+
+  app.post(api.chat.send.path, async (req, res) => {
+    try {
+      const user = await storage.getUserByUsername("admin");
+      if (!user) return res.status(401).json({ message: "Unauthorized" });
+      
+      const { content } = api.chat.send.input.parse(req.body);
+      const userMsg = await storage.createChatMessage({
+        userId: user.id,
+        content,
+        isFromAi: false
+      });
+
+      // Mock AI Response
+      setTimeout(async () => {
+        await storage.createChatMessage({
+          userId: user.id,
+          content: `Hello! I'm Qema, your DMS assistant. You said: "${content}". How can I help you today?`,
+          isFromAi: true
+        });
+        
+        // Also create a notification for the AI response
+        await storage.createNotification({
+          userId: user.id,
+          title: "Qema Message",
+          message: "Qema responded to your query.",
+          isRead: false
+        });
+      }, 1000);
+
+      res.status(201).json(userMsg);
+    } catch (e) {
+      res.status(400).json({ message: "Invalid request" });
+    }
+  });
+
   // API Routes
   app.get(api.users.me.path, async (req, res) => {
     // Mock user session - normally this would use a session ID

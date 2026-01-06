@@ -80,6 +80,39 @@ export const api = {
       },
     }
   },
+  notifications: {
+    list: {
+      method: 'GET' as const,
+      path: '/api/notifications',
+      responses: {
+        200: z.array(z.custom<typeof notifications.$inferSelect>()),
+      },
+    },
+    markRead: {
+      method: 'POST' as const,
+      path: '/api/notifications/:id/read',
+      responses: {
+        200: z.object({ success: z.boolean() }),
+      },
+    }
+  },
+  chat: {
+    messages: {
+      method: 'GET' as const,
+      path: '/api/chat/messages',
+      responses: {
+        200: z.array(z.custom<typeof chatMessages.$inferSelect>()),
+      },
+    },
+    send: {
+      method: 'POST' as const,
+      path: '/api/chat/messages',
+      input: z.object({ content: z.string() }),
+      responses: {
+        201: z.custom<typeof chatMessages.$inferSelect>(),
+      },
+    }
+  }
 };
 
 export function buildUrl(path: string, params?: Record<string, string | number>): string {

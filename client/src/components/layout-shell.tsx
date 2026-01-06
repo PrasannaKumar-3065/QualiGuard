@@ -9,7 +9,10 @@ import {
   Bell,
   Search,
   Menu,
-  ShieldCheck
+  ShieldCheck,
+  MessageSquare,
+  X,
+  Send
 } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
@@ -22,14 +25,125 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Badge } from "@/components/ui/badge";
+import { useState, useRef, useEffect } from "react";
+import { useQuery, useMutation } from "@tanstack/react-query";
+import { api, buildUrl } from "@shared/routes";
+import { queryClient, apiRequest } from "@/lib/queryClient";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { ScrollArea } from "@/components/ui/scroll-area";
+
+function ChatBot() {
+  const [isOpen, setIsOpen] = useState(false);
+  const [input, setInput] = useState("");
+  const scrollRef = useRef<HTMLDivElement>(null);
+
+  const { data: messages = [] } = useQuery({
+    queryKey: [api.chat.messages.path],
+    enabled: isOpen,
+    refetchInterval: 3000
+  });
+
+  const sendMutation = useMutation({
+    mutationFn: async (content: string) => {
+      return apiRequest(api.chat.send.method, api.chat.send.path, { content });
+    },
+    onSuccess: () => {
+      setInput("");
+      queryClient.invalidateQueries({ queryKey: [api.chat.messages.path] });
+    }
+  });
+
+  useEffect(() => {
+    if (scrollRef.current) {
+      const scrollContainer = scrollRef.current.querySelector('[data-radix-scroll-area-viewport]');
+      if (scrollContainer) {
+        scrollContainer.scrollTop = scrollContainer.scrollHeight;
+      }
+    }
+  }, [messages]);
+
+  return (
+    <>
+      <Button
+        size="icon"
+        className="fixed bottom-6 right-6 h-12 w-12 rounded-full shadow-lg z-50 hover-elevate active-elevate-2"
+        onClick={() => setIsOpen(!isOpen)}
+        data-testid="button-chat-toggle"
+      >
+        {isOpen ? <X className="w-6 h-6" /> : <MessageSquare className="w-6 h-6" />}
+      </Button>
+
+      {isOpen && (
+        <Card className="fixed bottom-20 right-6 w-80 h-96 shadow-2xl z-50 flex flex-col overflow-hidden animate-in slide-in-from-bottom-5">
+          <CardHeader className="p-4 border-b bg-primary text-primary-foreground">
+            <CardTitle className="text-sm font-bold">Qema - DMS Assistant</CardTitle>
+          </CardHeader>
+          <CardContent className="flex-1 p-0 flex flex-col overflow-hidden">
+            <ScrollArea className="flex-1 p-4" ref={scrollRef}>
+              <div className="space-y-4">
+                {messages.length === 0 && (
+                  <p className="text-xs text-muted-foreground text-center">No messages yet. Ask Qema anything!</p>
+                )}
+                {messages.map((msg: any) => (
+                  <div
+                    key={msg.id}
+                    className={`flex ${msg.isFromAi ? "justify-start" : "justify-end"}`}
+                  >
+                    <div
+                      className={cn(
+                        "max-w-[80%] p-2 rounded-lg text-xs",
+                        msg.isFromAi
+                          ? "bg-muted text-muted-foreground"
+                          : "bg-primary text-primary-foreground"
+                      )}
+                    >
+                      {msg.content}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </ScrollArea>
+            <form
+              className="p-3 border-t flex gap-2"
+              onSubmit={(e) => {
+                e.preventDefault();
+                if (input.trim()) sendMutation.mutate(input);
+              }}
+            >
+              <Input
+                placeholder="Type a message..."
+                value={input}
+                onChange={(e) => setInput(e.target.value)}
+                className="h-8 text-xs"
+                disabled={sendMutation.isPending}
+              />
+              <Button size="icon" className="h-8 w-8" disabled={sendMutation.isPending}>
+                <Send className="h-4 w-4" />
+              </Button>
+            </form>
+          </CardContent>
+        </Card>
+      )}
+    </>
+  );
+}
 
 interface LayoutShellProps {
   children: React.ReactNode;
 }
 
 export function LayoutShell({ children }: LayoutShellProps) {
-  const [location] = useLocation();
+  const [location, setLocation] = useLocation();
   const { user, logout } = useUserStore();
+
+  const { data: notifications = [] } = useQuery({ 
+    queryKey: [api.notifications.list.path],
+    refetchInterval: 10000 
+  });
+
+  const unreadCount = notifications.filter((n: any) => !n.isRead).length;
+  const recentNotifs = notifications.slice(0, 4);
 
   const navItems = [
     { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
@@ -110,10 +224,40 @@ export function LayoutShell({ children }: LayoutShellProps) {
             <Button variant="ghost" size="icon" className="text-muted-foreground hover:text-foreground">
               <Search className="w-5 h-5" />
             </Button>
-            <Button variant="ghost" size="icon" className="text-muted-foreground hover:text-foreground relative">
-              <Bell className="w-5 h-5" />
-              <span className="absolute top-3 right-3 w-2 h-2 bg-destructive rounded-full border-2 border-background" />
-            </Button>
+            
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button variant="ghost" size="icon" className="text-muted-foreground hover:text-foreground relative hover-elevate">
+                  <Bell className="w-5 h-5" />
+                  {unreadCount > 0 && (
+                    <span className="absolute top-3 right-3 w-2 h-2 bg-destructive rounded-full border-2 border-background" />
+                  )}
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="w-80">
+                <DropdownMenuLabel>Notifications</DropdownMenuLabel>
+                <DropdownMenuSeparator />
+                <div className="max-h-[300px] overflow-y-auto">
+                  {notifications.length === 0 ? (
+                    <div className="p-4 text-center text-xs text-muted-foreground">No notifications</div>
+                  ) : (
+                    recentNotifs.map((notif: any) => (
+                      <DropdownMenuItem key={notif.id} className="flex flex-col items-start p-3 gap-1">
+                        <span className="font-semibold text-xs">{notif.title}</span>
+                        <span className="text-[10px] text-muted-foreground line-clamp-2">{notif.message}</span>
+                      </DropdownMenuItem>
+                    ))
+                  )}
+                </div>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem 
+                  className="justify-center text-primary font-medium cursor-pointer"
+                  onClick={() => setLocation("/notifications")}
+                >
+                  View all notifications
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
             
             <div className="h-6 w-px bg-border mx-1" />
 
@@ -148,6 +292,7 @@ export function LayoutShell({ children }: LayoutShellProps) {
           </div>
         </main>
       </div>
+      <ChatBot />
     </div>
   );
 }

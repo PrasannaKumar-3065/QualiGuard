@@ -10,6 +10,7 @@ import Dashboard from "@/pages/dashboard";
 import DocumentLibrary from "@/pages/document-library";
 import DocumentDetail from "@/pages/document-detail";
 import UploadDocument from "@/pages/upload-document";
+import Notifications from "@/pages/notifications";
 
 function Router() {
   return (
@@ -19,6 +20,7 @@ function Router() {
       <Route path="/documents" component={DocumentLibrary} />
       <Route path="/documents/upload" component={UploadDocument} />
       <Route path="/documents/:id" component={DocumentDetail} />
+      <Route path="/notifications" component={Notifications} />
       <Route component={NotFound} />
     </Switch>
   );
