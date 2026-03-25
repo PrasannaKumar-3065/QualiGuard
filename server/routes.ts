@@ -1,7 +1,6 @@
 import type { Express } from "express";
 import type { Server } from "http";
 import { storage } from "./storage";
-import { api } from "@shared/routes";
 import { z } from "zod";
 
 export async function registerRoutes(
@@ -9,7 +8,6 @@ export async function registerRoutes(
   app: Express
 ): Promise<Server> {
 
-  // Seed data function
   async function seed() {
     const admin = await storage.getUserByUsername("admin");
     if (!admin) {
@@ -20,7 +18,6 @@ export async function registerRoutes(
         avatarUrl: "https://api.dicebear.com/7.x/avataaars/svg?seed=Jane"
       });
 
-      // Seed documents
       await storage.createDocument({
         title: "Standard Operating Procedure: Safety Protocols",
         type: "SOP",
@@ -28,7 +25,7 @@ export async function registerRoutes(
         version: "1.0",
         ownerId: user.id,
         ownerName: user.fullName,
-        keywords: ["safety", "protocols", "v1"],
+        keywords: ["safety", "protocols"],
         fileUrl: "https://pdfobject.com/pdf/sample.pdf",
       });
 
@@ -43,7 +40,7 @@ export async function registerRoutes(
         fileUrl: "https://pdfobject.com/pdf/sample.pdf",
       });
 
-       await storage.createDocument({
+      await storage.createDocument({
         title: "Incident Report Form",
         type: "Form",
         status: "draft",
@@ -58,48 +55,39 @@ export async function registerRoutes(
 
   seed();
 
-  // Notifications
-  app.get(api.notifications.list.path, async (req, res) => {
+  app.get("/api/notifications", async (req, res) => {
     const user = await storage.getUserByUsername("admin");
     if (!user) return res.json([]);
     const notifs = await storage.getNotifications(user.id);
     res.json(notifs);
   });
 
-  app.post(api.notifications.markRead.path, async (req, res) => {
+  app.post("/api/notifications/:id/read", async (req, res) => {
     await storage.markNotificationRead(Number(req.params.id));
     res.json({ success: true });
   });
 
-  // Chat
-  app.get(api.chat.messages.path, async (req, res) => {
+  app.get("/api/chat/messages", async (req, res) => {
     const user = await storage.getUserByUsername("admin");
     if (!user) return res.json([]);
     const messages = await storage.getChatMessages(user.id);
     res.json(messages);
   });
 
-  app.post(api.chat.send.path, async (req, res) => {
+  app.post("/api/chat/messages", async (req, res) => {
     try {
       const user = await storage.getUserByUsername("admin");
       if (!user) return res.status(401).json({ message: "Unauthorized" });
-      
-      const { content } = api.chat.send.input.parse(req.body);
-      const userMsg = await storage.createChatMessage({
-        userId: user.id,
-        content,
-        isFromAi: false
-      });
+      const schema = z.object({ content: z.string() });
+      const { content } = schema.parse(req.body);
+      const userMsg = await storage.createChatMessage({ userId: user.id, content, isFromAi: false });
 
-      // Mock AI Response
       setTimeout(async () => {
         await storage.createChatMessage({
           userId: user.id,
-          content: `Hello! I'm Qema, your DMS assistant. You said: "${content}". How can I help you today?`,
+          content: `Hello! I'm Qema. You said: "${content}". How can I help?`,
           isFromAi: true
         });
-        
-        // Also create a notification for the AI response
         await storage.createNotification({
           userId: user.id,
           title: "Qema Message",
@@ -109,20 +97,17 @@ export async function registerRoutes(
       }, 1000);
 
       res.status(201).json(userMsg);
-    } catch (e) {
+    } catch {
       res.status(400).json({ message: "Invalid request" });
     }
   });
 
-  // API Routes
-  app.get(api.users.me.path, async (req, res) => {
-    // Mock user session - normally this would use a session ID
-    // For this frontend-focused demo, we return the seeded admin
+  app.get("/api/user/me", async (req, res) => {
     const user = await storage.getUserByUsername("admin");
     res.json(user);
   });
 
-  app.get(api.documents.list.path, async (req, res) => {
+  app.get("/api/documents", async (req, res) => {
     const page = Number(req.query.page) || 1;
     const limit = Number(req.query.limit) || 20;
     const result = await storage.getDocuments({
@@ -133,48 +118,34 @@ export async function registerRoutes(
       page,
       limit
     });
-    
-    // Simulate latency
-    setTimeout(() => {
-        res.json({
-            items: result.items,
-            total: result.total,
-            page,
-            limit
-        });
-    }, 400); 
+    res.json({ items: result.items, total: result.total, page, limit });
   });
 
-  app.get(api.documents.get.path, async (req, res) => {
+  app.get("/api/documents/:id", async (req, res) => {
     const doc = await storage.getDocument(Number(req.params.id));
     if (!doc) return res.status(404).json({ message: "Not found" });
-    
-    setTimeout(() => {
-        res.json(doc);
-    }, 300);
+    res.json(doc);
   });
 
-  app.post(api.documents.create.path, async (req, res) => {
+  app.post("/api/documents", async (req, res) => {
     try {
-      const input = api.documents.create.input.parse(req.body);
-      const doc = await storage.createDocument(input);
+      const doc = await storage.createDocument(req.body);
       res.status(201).json(doc);
-    } catch (e) {
+    } catch {
       res.status(400).json({ message: "Invalid input" });
     }
   });
 
-  app.put(api.documents.update.path, async (req, res) => {
+  app.put("/api/documents/:id", async (req, res) => {
     try {
-      const input = api.documents.update.input.parse(req.body);
-      const doc = await storage.updateDocument(Number(req.params.id), input);
+      const doc = await storage.updateDocument(Number(req.params.id), req.body);
       res.json(doc);
-    } catch (e) {
+    } catch {
       res.status(400).json({ message: "Invalid input" });
     }
   });
 
-  app.get(api.documents.audit.path, async (req, res) => {
+  app.get("/api/documents/:id/audit", async (req, res) => {
     const logs = await storage.getAuditLogs(Number(req.params.id));
     res.json(logs);
   });

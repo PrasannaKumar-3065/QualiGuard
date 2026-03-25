@@ -2,7 +2,9 @@
 
 ## Overview
 
-This is a Quality Management System (QMS) application for document control and compliance tracking. It provides document lifecycle management with features including document upload, review workflows, approval processes, audit logging, notifications, and an AI-powered chat assistant. The application is designed for regulated industries like pharmaceuticals where document traceability and version control are critical.
+This is a Quality Management System (QMS) application for document control and compliance tracking. It provides document lifecycle management with features including document upload, review workflows, approval processes, audit logging, notifications, and an AI-powered chat assistant (Qema). The application is designed for regulated industries like pharmaceuticals where document traceability and version control are critical.
+
+**Architecture note**: The frontend is fully self-contained — all data is stored in the browser's localStorage via a mock data store. No backend database calls are made from the frontend. The Express server still runs (for Vite dev/production serving) but is not required for the UI to function.
 
 ## User Preferences
 
@@ -15,66 +17,71 @@ Preferred communication style: Simple, everyday language.
 - **Routing**: Wouter (lightweight React router)
 - **State Management**: 
   - Zustand for global user context
-  - TanStack React Query for server state and caching
+  - TanStack React Query for server-state caching
+  - localStorage via `client/src/lib/mock-store.ts` for all data persistence
 - **UI Components**: shadcn/ui component library built on Radix UI primitives
 - **Styling**: Tailwind CSS with custom design tokens for enterprise theming
 - **Build Tool**: Vite with HMR support
 
-### Backend Architecture
-- **Framework**: Express.js with TypeScript
-- **API Pattern**: RESTful endpoints defined in `shared/routes.ts` with Zod schemas for validation
-- **Development**: Vite middleware integration for seamless full-stack development
-- **Production**: Static file serving from compiled client bundle
+### Mock Data Layer
+- **Location**: `client/src/lib/mock-store.ts`
+- **Persistence**: Browser localStorage (data survives page reloads)
+- **Seed Data**: 10 realistic QMS documents, 7 audit log entries, 5 notifications
+- **Supports**: Full CRUD for documents, audit logs, notifications, and chat messages
+- **AI Responses**: Keyword-based response matching for Qema chatbot
 
-### Data Layer
-- **ORM**: Drizzle ORM with PostgreSQL dialect
-- **Schema Location**: `shared/schema.ts` defines all database tables
-- **Migrations**: Drizzle Kit for schema push (`npm run db:push`)
-- **Key Tables**: users, documents, audit_logs, notifications, chat_messages
+### Backend Architecture (serving only)
+- **Framework**: Express.js with TypeScript
+- **Purpose**: Serves the Vite dev server / compiled frontend in production
+- **Note**: Backend API routes exist but are NOT called by the frontend
 
 ### Project Structure
 ```
 client/           # React frontend application
 ├── src/
 │   ├── components/   # UI components including shadcn/ui
+│   │   └── layout-shell.tsx  # Main layout with sidebar, header, ChatBot, notifications
 │   ├── pages/        # Route components
-│   ├── hooks/        # Custom React hooks
-│   ├── stores/       # Zustand stores
-│   └── lib/          # Utilities and query client
-server/           # Express backend
-├── index.ts      # Server entry point
-├── routes.ts     # API route definitions
-├── storage.ts    # Database access layer
-└── db.ts         # Database connection
-shared/           # Shared code between client/server
-├── schema.ts     # Drizzle database schema
-└── routes.ts     # API contract definitions with Zod
+│   │   ├── dashboard.tsx
+│   │   ├── document-library.tsx
+│   │   ├── document-detail.tsx
+│   │   ├── upload-document.tsx
+│   │   └── notifications.tsx
+│   ├── hooks/
+│   │   └── use-documents.ts  # All document/audit data hooks (uses mock-store)
+│   ├── stores/
+│   │   └── use-user-store.ts # Mock user session (Dr. Jane Doe, admin role)
+│   └── lib/
+│       ├── mock-store.ts     # localStorage-backed data store (replaces backend)
+│       └── queryClient.ts    # TanStack Query setup
+server/           # Express backend (serving only)
+shared/           # Shared TypeScript types
+├── schema.ts     # Drizzle DB schema (types still used in frontend for reference)
+└── routes.ts     # Simplified route path constants
 ```
 
 ### Key Design Decisions
-- **Shared Types**: Database schema and API contracts in `shared/` directory ensure type safety across the full stack
-- **Denormalized Data**: Document owner names are stored directly on documents for simpler frontend queries
-- **Virtualized Lists**: Large document lists use TanStack Virtual for performance
-- **PDF Viewing**: react-pdf library for in-browser document preview
+- **Frontend-Only Data**: All CRUD goes through `mock-store.ts`, zero API calls
+- **localStorage Persistence**: Data survives browser refreshes
+- **Seed Data**: Realistic pharmaceutical QMS documents loaded on first visit
+- **Virtualized Lists**: Document library uses TanStack Virtual for performance
+- **PDF Viewing**: react-pdf library with a sample PDF for preview
+- **Qema AI**: Keyword-matching chatbot with pharmaceutical QMS responses
 
 ## External Dependencies
-
-### Database
-- **PostgreSQL**: Primary database accessed via `DATABASE_URL` environment variable
-- **Connection**: pg Pool with Drizzle ORM wrapper
 
 ### UI/Component Libraries
 - **Radix UI**: Headless component primitives for accessibility
 - **shadcn/ui**: Pre-styled component collection
 - **Lucide React**: Icon library
 
-### Development Tools
-- **Vite**: Dev server and bundler with Replit-specific plugins
-- **esbuild**: Production server bundling
-- **TypeScript**: Full type coverage across client and server
+### Data/State
+- **Zustand**: User store
+- **TanStack React Query**: Query caching
+- **TanStack Virtual**: Virtualized document list
 
-### Runtime Dependencies
-- **express-session**: Session management (configured for pg-simple store)
-- **react-pdf**: PDF document rendering
+### Development Tools
+- **Vite**: Dev server and bundler
+- **TypeScript**: Full type coverage
 - **date-fns**: Date formatting utilities
-- **zod**: Runtime validation for API contracts
+- **zod**: Runtime validation

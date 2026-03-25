@@ -5,6 +5,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { useCreateDocument } from "@/hooks/use-documents";
 import { useUserStore } from "@/stores/use-user-store";
+import type { MockDocument } from "@/lib/mock-store";
 import { LayoutShell } from "@/components/layout-shell";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -53,13 +54,13 @@ export default function UploadDocument() {
       await createDocument.mutateAsync({
         title: values.title,
         type: values.type,
-        status: "draft",
+        status: "draft" as MockDocument["status"],
         version: "0.1",
         ownerId: user.id,
         ownerName: user.name,
         changeReason: values.changeReason,
         keywords: values.keywords?.split(",").map(k => k.trim()) || [],
-        fileUrl: "/mock-file.pdf", // In real app, this comes from upload response
+        fileUrl: "/mock-file.pdf",
       });
       setLocation("/documents");
     } catch (error) {

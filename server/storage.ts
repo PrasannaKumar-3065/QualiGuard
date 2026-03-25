@@ -53,7 +53,7 @@ export class DatabaseStorage implements IStorage {
   async getDocuments(params: { search?: string, status?: string, type?: string, owner?: string, page?: number, limit?: number }): Promise<{ items: Document[], total: number }> {
     const conditions = [];
     if (params.search) conditions.push(like(documents.title, `%${params.search}%`));
-    if (params.status) conditions.push(eq(documents.status, params.status));
+    if (params.status) conditions.push(eq(documents.status, params.status as "draft" | "review" | "approved" | "obsolete"));
     if (params.type) conditions.push(eq(documents.type, params.type));
 
     const page = params.page || 1;

@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useRoute } from "wouter";
 import { useDocument, useAuditLogs, useUpdateDocumentStatus } from "@/hooks/use-documents";
 import { useUserStore } from "@/stores/use-user-store";
+import type { MockAuditLog } from "@/lib/mock-store";
 import { LayoutShell } from "@/components/layout-shell";
 import { StatusBadge } from "@/components/status-badge";
 import { Button } from "@/components/ui/button";

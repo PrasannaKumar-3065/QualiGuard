@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 import { useDocuments } from "@/hooks/use-documents";
+import type { MockDocument } from "@/lib/mock-store";
 import { LayoutShell } from "@/components/layout-shell";
 import { StatusBadge } from "@/components/status-badge";
 import { Input } from "@/components/ui/input";
@@ -120,7 +121,7 @@ export default function DocumentLibrary() {
               <div className="h-full flex flex-col items-center justify-center text-muted-foreground p-8">
                 <Search className="w-12 h-12 mb-4 opacity-20" />
                 <p>No documents found matching your filters.</p>
-                <Button variant="link" onClick={() => { setSearch(""); setStatusFilter("all"); setTypeFilter("all"); }}>
+                <Button variant="ghost" onClick={() => { setSearch(""); setStatusFilter("all"); setTypeFilter("all"); }}>
                   Clear all filters
                 </Button>
               </div>
@@ -133,7 +134,7 @@ export default function DocumentLibrary() {
                 }}
               >
                 {rowVirtualizer.getVirtualItems().map((virtualRow) => {
-                  const doc = data?.items[virtualRow.index];
+                  const doc: MockDocument | undefined = data?.items[virtualRow.index];
                   if (!doc) return null;
                   
                   return (

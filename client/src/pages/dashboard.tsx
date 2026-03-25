@@ -4,22 +4,23 @@ import { StatusBadge } from "@/components/status-badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { FileText, Clock, CheckCircle2, AlertCircle, ArrowRight } from "lucide-react";
-import { Link } from "wouter";
+import { Link, useLocation } from "wouter";
 import { Button } from "@/components/ui/button";
+import type { MockDocument } from "@/lib/mock-store";
 
 export default function Dashboard() {
-  // Fetch all docs to compute stats (in real app, use dedicated stats endpoint)
+  const [, setLocation] = useLocation();
   const { data: documents, isLoading } = useDocuments({ status: "all" });
 
   const stats = {
-    draft: documents?.items.filter(d => d.status === "draft").length || 0,
-    review: documents?.items.filter(d => d.status === "review").length || 0,
-    approved: documents?.items.filter(d => d.status === "approved").length || 0,
+    draft: documents?.items.filter((d: MockDocument) => d.status === "draft").length || 0,
+    review: documents?.items.filter((d: MockDocument) => d.status === "review").length || 0,
+    approved: documents?.items.filter((d: MockDocument) => d.status === "approved").length || 0,
     total: documents?.total || 0,
   };
 
-  const myTasks = documents?.items
-    .filter(d => d.status === "review" || d.status === "draft")
+  const myTasks: MockDocument[] = documents?.items
+    .filter((d: MockDocument) => d.status === "review" || d.status === "draft")
     .slice(0, 5) || [];
 
   return (
@@ -72,7 +73,7 @@ export default function Dashboard() {
             <div className="flex items-center justify-between">
               <h2 className="text-xl font-bold font-display">My Tasks</h2>
               <Link href="/documents">
-                <Button variant="link" className="text-primary p-0 h-auto">View all tasks <ArrowRight className="w-4 h-4 ml-1" /></Button>
+                <Button variant="ghost" className="text-primary p-0 h-auto hover:bg-transparent" onClick={() => setLocation("/documents")}>View all tasks <ArrowRight className="w-4 h-4 ml-1" /></Button>
               </Link>
             </div>
             
