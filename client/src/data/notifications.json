@@ -1,0 +1,42 @@
+[
+  {
+    "id": 1,
+    "userId": 1,
+    "title": "Document Approved",
+    "message": "SOP-001: Raw Material Incoming Inspection has been approved and is now effective.",
+    "isRead": true,
+    "createdAt": "2026-03-15T10:00:00.000Z"
+  },
+  {
+    "id": 2,
+    "userId": 1,
+    "title": "Review Required",
+    "message": "SOP-002: Batch Record Review Process is awaiting your approval. Please review by end of week.",
+    "isRead": false,
+    "createdAt": "2026-03-22T10:00:00.000Z"
+  },
+  {
+    "id": 3,
+    "userId": 1,
+    "title": "New Document Submitted",
+    "message": "WI-001: HPLC Operation & Maintenance has been submitted for review by Sarah Kim.",
+    "isRead": false,
+    "createdAt": "2026-03-23T10:00:00.000Z"
+  },
+  {
+    "id": 4,
+    "userId": 1,
+    "title": "System Reminder",
+    "message": "5 documents are due for annual review in the next 30 days. Visit the Document Library to review them.",
+    "isRead": false,
+    "createdAt": "2026-03-24T10:00:00.000Z"
+  },
+  {
+    "id": 5,
+    "userId": 1,
+    "title": "Training Due",
+    "message": "Your GMP refresher training (TRN-2024-Q1) is due in 7 days. Please complete it promptly.",
+    "isRead": true,
+    "createdAt": "2026-03-20T10:00:00.000Z"
+  }
+]

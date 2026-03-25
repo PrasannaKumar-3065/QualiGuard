@@ -1,0 +1,119 @@
+[
+  {
+    "id": 1,
+    "documentId": 1,
+    "userId": 2,
+    "userName": "Mark Chen",
+    "action": "create",
+    "details": "Document created as draft v1.0",
+    "timestamp": "2025-09-26T10:00:00.000Z"
+  },
+  {
+    "id": 2,
+    "documentId": 1,
+    "userId": 1,
+    "userName": "Dr. Jane Doe",
+    "action": "update",
+    "details": "Status changed: draft → review",
+    "timestamp": "2025-10-01T10:00:00.000Z"
+  },
+  {
+    "id": 3,
+    "documentId": 1,
+    "userId": 1,
+    "userName": "Dr. Jane Doe",
+    "action": "approve",
+    "details": "Electronically signed and approved. Version 3.2 effective.",
+    "timestamp": "2026-03-15T10:00:00.000Z"
+  },
+  {
+    "id": 4,
+    "documentId": 2,
+    "userId": 1,
+    "userName": "Dr. Jane Doe",
+    "action": "create",
+    "details": "New version 2.0 created for batch record revision",
+    "timestamp": "2025-12-25T10:00:00.000Z"
+  },
+  {
+    "id": 5,
+    "documentId": 2,
+    "userId": 1,
+    "userName": "Dr. Jane Doe",
+    "action": "update",
+    "details": "Status changed: draft → review",
+    "timestamp": "2026-03-22T10:00:00.000Z"
+  },
+  {
+    "id": 6,
+    "documentId": 3,
+    "userId": 2,
+    "userName": "Mark Chen",
+    "action": "create",
+    "details": "Initial policy document created",
+    "timestamp": "2025-09-07T10:00:00.000Z"
+  },
+  {
+    "id": 7,
+    "documentId": 3,
+    "userId": 1,
+    "userName": "Dr. Jane Doe",
+    "action": "approve",
+    "details": "Approved after legal review. Effective immediately.",
+    "timestamp": "2026-02-08T10:00:00.000Z"
+  },
+  {
+    "id": 8,
+    "documentId": 4,
+    "userId": 1,
+    "userName": "Dr. Jane Doe",
+    "action": "create",
+    "details": "New environmental monitoring SOP created as draft",
+    "timestamp": "2026-03-20T10:00:00.000Z"
+  },
+  {
+    "id": 9,
+    "documentId": 5,
+    "userId": 3,
+    "userName": "Sarah Kim",
+    "action": "create",
+    "details": "Equipment calibration record form created and approved",
+    "timestamp": "2025-03-26T10:00:00.000Z"
+  },
+  {
+    "id": 10,
+    "documentId": 6,
+    "userId": 2,
+    "userName": "Mark Chen",
+    "action": "create",
+    "details": "Major revision initiated for ICH Q10 alignment",
+    "timestamp": "2024-08-13T10:00:00.000Z"
+  },
+  {
+    "id": 11,
+    "documentId": 6,
+    "userId": 1,
+    "userName": "Dr. Jane Doe",
+    "action": "approve",
+    "details": "Version 4.1 approved following QA review",
+    "timestamp": "2026-03-05T10:00:00.000Z"
+  },
+  {
+    "id": 12,
+    "documentId": 7,
+    "userId": 3,
+    "userName": "Sarah Kim",
+    "action": "create",
+    "details": "Updated HPLC work instruction for new instrument",
+    "timestamp": "2026-02-23T10:00:00.000Z"
+  },
+  {
+    "id": 13,
+    "documentId": 7,
+    "userId": 3,
+    "userName": "Sarah Kim",
+    "action": "update",
+    "details": "Status changed: draft → review",
+    "timestamp": "2026-03-23T10:00:00.000Z"
+  }
+]

@@ -2,9 +2,7 @@
 
 ## Overview
 
-This is a Quality Management System (QMS) application for document control and compliance tracking. It provides document lifecycle management with features including document upload, review workflows, approval processes, audit logging, notifications, and an AI-powered chat assistant (Qema). The application is designed for regulated industries like pharmaceuticals where document traceability and version control are critical.
-
-**Architecture note**: The frontend is fully self-contained — all data is stored in the browser's localStorage via a mock data store. No backend database calls are made from the frontend. The Express server still runs (for Vite dev/production serving) but is not required for the UI to function.
+QualiGuard QMS — A frontend-only Quality Management System for document control and compliance tracking. Built with React + TypeScript. **No backend or database required.** All data is stored in browser localStorage, seeded from JSON files.
 
 ## User Preferences
 
@@ -12,76 +10,78 @@ Preferred communication style: Simple, everyday language.
 
 ## System Architecture
 
-### Frontend Architecture
+### Frontend-Only Architecture
 - **Framework**: React 18 with TypeScript
 - **Routing**: Wouter (lightweight React router)
-- **State Management**: 
+- **State Management**:
   - Zustand for global user context
-  - TanStack React Query for server-state caching
-  - localStorage via `client/src/lib/mock-store.ts` for all data persistence
-- **UI Components**: shadcn/ui component library built on Radix UI primitives
-- **Styling**: Tailwind CSS with custom design tokens for enterprise theming
-- **Build Tool**: Vite with HMR support
+  - TanStack React Query for caching
+  - localStorage via `mock-store.ts` for all data persistence
+- **UI Components**: shadcn/ui built on Radix UI
+- **Styling**: Tailwind CSS
+- **Build Tool**: Vite (runs directly, no Express server needed)
 
-### Mock Data Layer
-- **Location**: `client/src/lib/mock-store.ts`
-- **Persistence**: Browser localStorage (data survives page reloads)
-- **Seed Data**: 10 realistic QMS documents, 7 audit log entries, 5 notifications
-- **Supports**: Full CRUD for documents, audit logs, notifications, and chat messages
-- **AI Responses**: Keyword-based response matching for Qema chatbot
+### Data Layer (No Backend)
+- **Seed Data**: JSON files in `client/src/data/` (documents, audit-logs, notifications)
+- **Runtime Store**: `client/src/lib/mock-store.ts` — reads from JSON on first load, persists changes to localStorage
+- **Reset**: `localStorage.clear(); location.reload()` in browser console
 
-### Backend Architecture (serving only)
-- **Framework**: Express.js with TypeScript
-- **Purpose**: Serves the Vite dev server / compiled frontend in production
-- **Note**: Backend API routes exist but are NOT called by the frontend
-
-### Project Structure
+### Local Development
+```bash
+npm install
+npx vite         # runs on http://localhost:5173
+# OR
+./start.sh       # convenience shell script
 ```
-client/           # React frontend application
+
+### Replit Workflow
+- Command: `npx vite --port 5000 --host 0.0.0.0`
+- Port: 5000 (Replit webview requirement)
+- No Express/Node backend required
+
+### Vite Config
+- Replit plugins (cartographer, devBanner, runtimeErrorModal) load ONLY when `REPL_ID` env var is set
+- Works without any Replit-specific config locally
+
+## Project Structure
+
+```
+client/
 ├── src/
-│   ├── components/   # UI components including shadcn/ui
-│   │   └── layout-shell.tsx  # Main layout with sidebar, header, ChatBot, notifications
-│   ├── pages/        # Route components
+│   ├── components/layout-shell.tsx  # Sidebar + header + Qema chatbot
+│   ├── pages/
 │   │   ├── dashboard.tsx
-│   │   ├── document-library.tsx
-│   │   ├── document-detail.tsx
-│   │   ├── upload-document.tsx
+│   │   ├── document-library.tsx     # Virtualized list with filters
+│   │   ├── document-detail.tsx      # PDF viewer + audit trail + approval
+│   │   ├── upload-document.tsx      # File upload form
 │   │   └── notifications.tsx
-│   ├── hooks/
-│   │   └── use-documents.ts  # All document/audit data hooks (uses mock-store)
-│   ├── stores/
-│   │   └── use-user-store.ts # Mock user session (Dr. Jane Doe, admin role)
-│   └── lib/
-│       ├── mock-store.ts     # localStorage-backed data store (replaces backend)
-│       └── queryClient.ts    # TanStack Query setup
-server/           # Express backend (serving only)
-shared/           # Shared TypeScript types
-├── schema.ts     # Drizzle DB schema (types still used in frontend for reference)
-└── routes.ts     # Simplified route path constants
+│   ├── data/                        # JSON seed data (replaces backend)
+│   │   ├── documents.json           # 10 sample QMS documents
+│   │   ├── audit-logs.json          # 13 audit trail entries
+│   │   └── notifications.json       # 5 sample notifications
+│   ├── hooks/use-documents.ts       # React Query hooks → mock-store
+│   ├── lib/mock-store.ts            # localStorage data store
+│   └── stores/use-user-store.ts     # Current user (Dr. Jane Doe, admin)
+shared/
+├── schema.ts                        # TypeScript type definitions only
+└── routes.ts                        # API path constants (not used for API calls)
+server/                              # Express server (Replit serving only)
+README.md                            # Local setup instructions
+start.sh                             # Convenience shell script for local dev
 ```
 
-### Key Design Decisions
-- **Frontend-Only Data**: All CRUD goes through `mock-store.ts`, zero API calls
-- **localStorage Persistence**: Data survives browser refreshes
-- **Seed Data**: Realistic pharmaceutical QMS documents loaded on first visit
-- **Virtualized Lists**: Document library uses TanStack Virtual for performance
-- **PDF Viewing**: react-pdf library with a sample PDF for preview
-- **Qema AI**: Keyword-matching chatbot with pharmaceutical QMS responses
+## Key Design Decisions
+- **No API Calls**: All data reads/writes go through `mock-store.ts`
+- **JSON as Backend**: Seed data in `client/src/data/*.json` — edit these to change default data
+- **localStorage Persistence**: Changes survive page reloads; localStorage.clear() resets to JSON defaults
+- **Replit-agnostic Vite**: Replit plugins guarded by `REPL_ID` env check
 
-## External Dependencies
-
-### UI/Component Libraries
-- **Radix UI**: Headless component primitives for accessibility
-- **shadcn/ui**: Pre-styled component collection
-- **Lucide React**: Icon library
-
-### Data/State
-- **Zustand**: User store
-- **TanStack React Query**: Query caching
-- **TanStack Virtual**: Virtualized document list
-
-### Development Tools
-- **Vite**: Dev server and bundler
-- **TypeScript**: Full type coverage
-- **date-fns**: Date formatting utilities
-- **zod**: Runtime validation
+## External Dependencies Used
+- shadcn/ui + Radix UI (components)
+- Lucide React (icons)
+- TanStack Query (data caching) + TanStack Virtual (virtualized lists)
+- react-pdf (PDF viewer)
+- date-fns (date formatting)
+- Zustand (user state)
+- Wouter (routing)
+- Zod (form validation)

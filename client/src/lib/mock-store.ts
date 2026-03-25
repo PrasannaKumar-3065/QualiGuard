@@ -1,3 +1,7 @@
+import seedDocuments from "@/data/documents.json";
+import seedAuditLogs from "@/data/audit-logs.json";
+import seedNotifications from "@/data/notifications.json";
+
 export interface MockDocument {
   id: number;
   title: string;
@@ -53,46 +57,12 @@ function load<T>(key: string, seed: T[]): T[] {
     if (raw) return JSON.parse(raw) as T[];
   } catch {}
   save(key, seed);
-  return seed;
+  return [...seed];
 }
 
 function save<T>(key: string, data: T[]): void {
   localStorage.setItem(key, JSON.stringify(data));
 }
-
-const now = new Date();
-const d = (daysAgo: number) => new Date(now.getTime() - daysAgo * 86400000).toISOString();
-
-const SEED_DOCUMENTS: MockDocument[] = [
-  { id: 1, title: "SOP-001: Raw Material Incoming Inspection", type: "SOP", status: "approved", version: "3.2", ownerId: 1, ownerName: "Dr. Jane Doe", changeReason: "Annual review and update for compliance with ISO 9001:2015", keywords: ["quality", "incoming", "inspection", "raw materials"], fileUrl: "/mock.pdf", createdAt: d(180), updatedAt: d(10) },
-  { id: 2, title: "SOP-002: Batch Record Review Process", type: "SOP", status: "review", version: "2.0", ownerId: 1, ownerName: "Dr. Jane Doe", changeReason: "Revised process to reduce review cycle time", keywords: ["batch", "records", "review"], fileUrl: "/mock.pdf", createdAt: d(90), updatedAt: d(3) },
-  { id: 3, title: "POL-001: Data Integrity Policy", type: "Policy", status: "approved", version: "1.5", ownerId: 2, ownerName: "Mark Chen", changeReason: "Updated to reflect new FDA data integrity guidance", keywords: ["data integrity", "ALCOA", "compliance"], fileUrl: "/mock.pdf", createdAt: d(200), updatedAt: d(45) },
-  { id: 4, title: "SOP-003: Environmental Monitoring Program", type: "SOP", status: "draft", version: "0.2", ownerId: 1, ownerName: "Dr. Jane Doe", changeReason: "New SOP for expanded cleanroom monitoring", keywords: ["environmental", "monitoring", "cleanroom"], fileUrl: "/mock.pdf", createdAt: d(5), updatedAt: d(1) },
-  { id: 5, title: "FORM-001: Equipment Calibration Record", type: "Form", status: "approved", version: "1.0", ownerId: 3, ownerName: "Sarah Kim", changeReason: "Initial creation for calibration tracking", keywords: ["equipment", "calibration", "GMP"], fileUrl: "/mock.pdf", createdAt: d(365), updatedAt: d(60) },
-  { id: 6, title: "SOP-004: Change Control Management", type: "SOP", status: "approved", version: "4.1", ownerId: 2, ownerName: "Mark Chen", changeReason: "Major revision to align with ICH Q10", keywords: ["change control", "ICH Q10", "quality system"], fileUrl: "/mock.pdf", createdAt: d(500), updatedAt: d(20) },
-  { id: 7, title: "WI-001: HPLC Operation & Maintenance", type: "Work Instruction", status: "review", version: "1.1", ownerId: 3, ownerName: "Sarah Kim", changeReason: "Updated for new HPLC instrument model", keywords: ["HPLC", "analytical", "operation"], fileUrl: "/mock.pdf", createdAt: d(30), updatedAt: d(2) },
-  { id: 8, title: "POL-002: Document Control Policy", type: "Policy", status: "approved", version: "2.3", ownerId: 1, ownerName: "Dr. Jane Doe", changeReason: "Bi-annual review; minor clarifications added", keywords: ["document control", "policy", "GxP"], fileUrl: "/mock.pdf", createdAt: d(730), updatedAt: d(30) },
-  { id: 9, title: "SOP-005: Deviation and OOS Investigation", type: "SOP", status: "draft", version: "0.1", ownerId: 2, ownerName: "Mark Chen", changeReason: "New SOP for out-of-specification handling", keywords: ["deviation", "OOS", "investigation", "CAPA"], fileUrl: "/mock.pdf", createdAt: d(7), updatedAt: d(1) },
-  { id: 10, title: "FORM-002: Training Completion Record", type: "Form", status: "obsolete", version: "1.2", ownerId: 3, ownerName: "Sarah Kim", changeReason: "Superseded by digital training tracking system", keywords: ["training", "records", "personnel"], fileUrl: "/mock.pdf", createdAt: d(800), updatedAt: d(90) },
-];
-
-const SEED_AUDIT_LOGS: MockAuditLog[] = [
-  { id: 1, documentId: 1, userId: 2, userName: "Mark Chen", action: "create", details: "Document created as draft v1.0", timestamp: d(180) },
-  { id: 2, documentId: 1, userId: 1, userName: "Dr. Jane Doe", action: "update", details: "Status changed: draft → review", timestamp: d(175) },
-  { id: 3, documentId: 1, userId: 1, userName: "Dr. Jane Doe", action: "approve", details: "Electronically signed and approved. Version 3.2 effective.", timestamp: d(10) },
-  { id: 4, documentId: 2, userId: 1, userName: "Dr. Jane Doe", action: "create", details: "New version 2.0 created for batch record revision", timestamp: d(90) },
-  { id: 5, documentId: 2, userId: 1, userName: "Dr. Jane Doe", action: "update", details: "Status changed: draft → review", timestamp: d(3) },
-  { id: 6, documentId: 3, userId: 2, userName: "Mark Chen", action: "create", details: "Initial policy document created", timestamp: d(200) },
-  { id: 7, documentId: 3, userId: 1, userName: "Dr. Jane Doe", action: "approve", details: "Approved after legal review. Effective immediately.", timestamp: d(45) },
-];
-
-const SEED_NOTIFICATIONS: MockNotification[] = [
-  { id: 1, userId: 1, title: "Document Approved", message: "SOP-001: Raw Material Incoming Inspection has been approved and is now effective.", isRead: true, createdAt: d(10) },
-  { id: 2, userId: 1, title: "Review Required", message: "SOP-002: Batch Record Review Process is awaiting your approval. Please review by end of week.", isRead: false, createdAt: d(3) },
-  { id: 3, userId: 1, title: "New Document Submitted", message: "WI-001: HPLC Operation & Maintenance has been submitted for review by Sarah Kim.", isRead: false, createdAt: d(2) },
-  { id: 4, userId: 1, title: "System Reminder", message: "5 documents are due for annual review in the next 30 days. Visit the Document Library to review them.", isRead: false, createdAt: d(1) },
-  { id: 5, userId: 1, title: "Training Due", message: "Your GMP refresher training (TRN-2024-Q1) is due in 7 days. Please complete it promptly.", isRead: true, createdAt: d(5) },
-];
 
 let _documents: MockDocument[] = [];
 let _auditLogs: MockAuditLog[] = [];
@@ -103,10 +73,10 @@ let _loaded = false;
 function ensureLoaded() {
   if (_loaded) return;
   _loaded = true;
-  _documents = load(STORAGE_KEYS.documents, SEED_DOCUMENTS);
-  _auditLogs = load(STORAGE_KEYS.auditLogs, SEED_AUDIT_LOGS);
-  _notifications = load(STORAGE_KEYS.notifications, SEED_NOTIFICATIONS);
-  _chatMessages = load(STORAGE_KEYS.chatMessages, []);
+  _documents = load<MockDocument>(STORAGE_KEYS.documents, seedDocuments as MockDocument[]);
+  _auditLogs = load<MockAuditLog>(STORAGE_KEYS.auditLogs, seedAuditLogs as MockAuditLog[]);
+  _notifications = load<MockNotification>(STORAGE_KEYS.notifications, seedNotifications as MockNotification[]);
+  _chatMessages = load<MockChatMessage>(STORAGE_KEYS.chatMessages, []);
 }
 
 const docIdCache = { val: 0 };
@@ -152,6 +122,17 @@ export const mockStore = {
       _documents[idx] = { ..._documents[idx], ...updates, updatedAt: new Date().toISOString() };
       save(STORAGE_KEYS.documents, _documents);
       return _documents[idx];
+    },
+    reset(): void {
+      localStorage.removeItem(STORAGE_KEYS.documents);
+      localStorage.removeItem(STORAGE_KEYS.auditLogs);
+      localStorage.removeItem(STORAGE_KEYS.notifications);
+      localStorage.removeItem(STORAGE_KEYS.chatMessages);
+      _loaded = false;
+      docIdCache.val = 0;
+      logIdCache.val = 0;
+      notifIdCache.val = 0;
+      msgIdCache.val = 0;
     },
   },
   auditLogs: {
